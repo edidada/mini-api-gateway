@@ -33,6 +33,24 @@ jobs:
         with:
           version: 0.13.0
 
+      - name: Syntax check every source
+        shell: python
+        run: |
+          import glob, subprocess
+          files = sorted(glob.glob('zig/src/*.zig') + glob.glob('zig/plugins/*.zig'))
+          bad = False
+          for path in files:
+              result = subprocess.run(['zig', 'ast-check', path], capture_output=True, text=True)
+              if result.returncode != 0:
+                  bad = True
+                  print('==== %s' % path)
+                  print(result.stderr.strip())
+                  lines = open(path, encoding='utf-8').read().splitlines()
+                  for i, line in enumerate(lines[:24], 1):
+                      print('%3d| %s' % (i, line))
+                  print('')
+          raise SystemExit(1 if bad else 0)
+
       - name: Build
         working-directory: zig
         run: zig build -Doptimize=ReleaseSafe

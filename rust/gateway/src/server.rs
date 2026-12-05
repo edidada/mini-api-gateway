@@ -872,6 +872,9 @@ fn handle_admin(app: &Arc<App>, req: &Request) -> Response {
 }
 
 fn serve_admin(app: Arc<App>, stream: TcpStream, ip: String) {
+    // BSD and Windows inherit O_NONBLOCK from a non-blocking listener; all
+    // reads here are blocking with timeouts.
+    stream.set_nonblocking(false).ok();
     stream.set_read_timeout(Some(Duration::from_millis(10000))).ok();
     stream.set_write_timeout(Some(Duration::from_millis(10000))).ok();
     let mut conn = Conn::new(stream);
@@ -886,6 +889,7 @@ fn serve_admin(app: Arc<App>, stream: TcpStream, ip: String) {
 }
 
 fn serve_connection(app: Arc<App>, stream: TcpStream, ip: String) {
+    stream.set_nonblocking(false).ok();
     stream.set_nodelay(true).ok();
     stream.set_write_timeout(Some(Duration::from_millis(30000))).ok();
     let mut conn = Conn::new(stream);
