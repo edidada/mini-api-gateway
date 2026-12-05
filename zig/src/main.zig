@@ -676,14 +676,13 @@ fn rateAllow(gw: *Gateway, alloc: Alloc, route: []const u8, peer: []const u8, sp
     const probe = try std.fmt.allocPrint(alloc, "{s}|{s}", .{ route, peer });
     gw.rl_mu.lock();
     defer gw.rl_mu.unlock();
-    const state = gw.rl.getPtr(probe) orelse blk: {
+    const st = gw.rl.get(probe) orelse blk: {
         const owned = try gw.alloc.dupe(u8, probe);
         const fresh = try gw.alloc.create(RlState);
         fresh.* = .{ .window = std.ArrayList(i64).init(gw.alloc) };
         try gw.rl.put(owned, fresh);
-        break :blk gw.rl.getPtr(owned).?;
+        break :blk fresh;
     };
-    const st = state;
     const now = util.nowMs();
     if (st.last_ms == 0) {
         st.last_ms = now;
