@@ -26,7 +26,7 @@ LIB_NAME = "header_plugin" + (".dll" if NT else ".dylib" if DARWIN else ".so")
 TARGET = []
 if DARWIN:
     arch = "aarch64" if platform.machine() in ("arm64", "aarch64") else "x86_64"
-    TARGET = ["-target", arch + "-macos.14"]
+    TARGET = ["-target", arch + "-macos.14.0"]
 
 
 def run(args):
