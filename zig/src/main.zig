@@ -24,7 +24,7 @@ const GwxResp = extern struct {
 const GwxPlugin = extern struct {
     abi_version: u32,
     name: [*:0]const u8,
-    init: ?*const fn (?*?*anyopaque, [*:0]const u8, [*:0]u8, usize) callconv(.C) c_int,
+    init: ?*const fn (?*?*anyopaque, [*:0]const u8, [*]u8, usize) callconv(.C) c_int,
     shutdown: ?*const fn (?*anyopaque) callconv(.C) void,
     on_request: ?*const fn (?*anyopaque, [*:0]const u8, [*:0]const u8, [*:0]const u8, *const GwxResp) callconv(.C) c_int,
     on_response: ?*const fn (?*anyopaque, *const GwxResp) callconv(.C) c_int,
