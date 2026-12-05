@@ -92,6 +92,8 @@ endif()
 add_executable(minigw src/main.c)
 set_target_properties(minigw PROPERTIES OUTPUT_NAME minigw)
 target_link_libraries(minigw PRIVATE minigw_core)
+target_include_directories(minigw PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/internal ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 install(TARGETS minigw minigw_core RUNTIME DESTINATION bin LIBRARY DESTINATION lib)
 install(DIRECTORY conf/ DESTINATION etc/minigw)
