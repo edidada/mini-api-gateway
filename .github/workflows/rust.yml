@@ -39,7 +39,9 @@ jobs:
         run: |
           import glob, os, shutil
           os.makedirs('rust/out', exist_ok=True)
-          found = [p for p in glob.glob('rust/target/release/*header_plugin*') if os.path.isfile(p)]
+          exts = {'.so', '.dylib', '.dll'}
+          found = [p for p in glob.glob('rust/target/release/*header_plugin*')
+                   if os.path.splitext(p)[1] in exts and os.path.isfile(p)]
           if not found:
               raise SystemExit('header_plugin artefact not found')
           for path in found:

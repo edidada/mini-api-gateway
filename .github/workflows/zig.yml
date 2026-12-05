@@ -1,0 +1,71 @@
+name: zig
+
+on:
+  push:
+    branches: [main, cpp]
+    paths:
+      - 'zig/**'
+      - 'tests/integration_test.py'
+      - 'examples/**'
+      - '.github/workflows/zig.yml'
+  pull_request:
+    paths:
+      - 'zig/**'
+      - '.github/workflows/zig.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: zig-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: zig-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+
+      - name: Build
+        working-directory: zig
+        run: zig build -Doptimize=ReleaseSafe
+
+      - name: Stage artefacts
+        shell: python
+        run: |
+          import glob, os, shutil
+          os.makedirs('zig/out', exist_ok=True)
+          exe = [p for p in glob.glob('zig/zig-out/bin/minigw*') if os.path.isfile(p)]
+          if not exe:
+              raise SystemExit('minigw binary not found')
+          shutil.copy(exe[0], os.path.join('zig/out', os.path.basename(exe[0])))
+          exts = {'.so', '.dylib', '.dll'}
+          libs = [p for p in glob.glob('zig/zig-out/lib/*header_plugin*')
+                  if os.path.splitext(p)[1] in exts and os.path.isfile(p)]
+          if not libs:
+              raise SystemExit('header_plugin artefact not found')
+          for path in libs:
+              shutil.copy(path, os.path.join('zig/out', 'header_plugin' + os.path.splitext(path)[1]))
+          print('staged:', os.listdir('zig/out'))
+
+      - name: Integration test
+        shell: python
+        run: |
+          import os, subprocess, sys
+          exe = os.path.join('zig', 'out', 'minigw' + ('.exe' if os.name == 'nt' else ''))
+          sys.exit(subprocess.call([sys.executable, 'tests/integration_test.py', exe, '.', 'zig/out']))
+
+      - name: Upload binary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: minigw-zig-${{ matrix.os }}
+          path: zig/out/*
+          if-no-files-found: warn

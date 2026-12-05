@@ -159,6 +159,41 @@ CI 在 Windows / macOS / Linux / FreeBSD 四平台自动编译并跑全部测试
 Linux 不会，因此 accept 后显式清除非阻塞位；跨 DLL 的日志宏走函数
 `gw_log_printf`，不引用数据符号。
 
+## 多语言实现（cpp / rust / zig）
+
+同一份配置格式、同一套 HTTP 行为、同一个插件 ABI，分别用 C++、Rust、Zig 重新实现，
+每个实现有独立 workflow，都在 Ubuntu / macOS / Windows 上编译并跑同一份集成测试
+（`tests/integration_test.py`）。
+
+| 目录 | 构建 | 工作流 | 说明 |
+| --- | --- | --- | --- |
+| `cpp/` | CMake ≥ 3.16，C++17，零第三方依赖 | `.github/workflows/cpp.yml` | 插件 `.so/.dylib/.dll` 由 CMake `MODULE` 目标产出 |
+| `rust/` | Cargo workspace，仅 `std`（无 crate 依赖） | `.github/workflows/rust.yml` | 插件是 `cdylib` crate，CI 重命名为 `header_plugin.<ext>` |
+| `zig/` | Zig 0.13.0，`zig build` | `.github/workflows/zig.yml` | 插件是 `addSharedLibrary`，同样在 CI 中重命名 |
+
+三者与 C 版本共享的验收标准：代理与 `strip_prefix`、加权负载均衡、令牌桶/漏桶/滑动窗口限流、
+熔断、故障注入、API Key 与 HS256 JWT、静态文件（含目录穿越拦截）、插件响应头、
+管理接口（`/healthz` `/readyz` `/metrics` `/routes` `/upstreams` `/plugins` `/reload`）、
+keep-alive 复用、HEAD。
+
+差异（明文记录，避免误判）：三种移植版只支持 HS256（C 版本另含 HS384/HS512）；
+三种移植版以“每连接一线程 + 每请求新建上游连接”实现，未做连接池与零拷贝；
+etcd 服务发现、TLS、压测工具与部署清单仍只在 C 版本中提供。
+
+插件 ABI 头：`cpp/include/gwx_plugin.h`（其余两种实现按同一布局、
+`#[repr(C)]` / `extern struct` 复刻，可跨语言互相加载）。
+
+```sh
+# C++
+cmake -S cpp -B build-cpp -DCMAKE_BUILD_TYPE=Release && cmake --build build-cpp --parallel
+
+# Rust
+cargo build --release --manifest-path rust/Cargo.toml
+
+# Zig
+cd zig && zig build -Doptimize=ReleaseSafe
+```
+
 ## 运行
 
 ```sh
