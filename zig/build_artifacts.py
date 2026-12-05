@@ -38,13 +38,13 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     run(
         ["zig", "build-exe", "src/main.zig", "-O", "ReleaseSafe", "-lc",
-         "--name", "minigw", "-femit-bin", os.path.join(OUT_DIR, EXE_NAME)]
+         "--name", "minigw", "--prefix", "zig-out"]
         + TARGET
     )
     run(
         ["zig", "build-lib", "plugins/header_plugin.zig", "-dynamic",
          "-O", "ReleaseSafe", "-lc", "--name", "header_plugin",
-         "-femit-bin", os.path.join(OUT_DIR, LIB_NAME)]
+         "--prefix", "zig-out"]
         + TARGET
     )
     print("built: " + ", ".join(sorted(os.listdir(OUT_DIR))), flush=True)
