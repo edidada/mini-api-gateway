@@ -138,7 +138,8 @@ if(MINIGW_BUILD_TESTS)
   add_test(NAME config_check
            COMMAND $<TARGET_FILE:minigw> -t -c ${CMAKE_CURRENT_SOURCE_DIR}/conf/gateway.conf)
 
-  find_package(Python3 COMPONENTS Interpreter QUIET)  if(Python3_FOUND AND MINIGW_BUILD_PLUGINS)
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_FOUND AND MINIGW_BUILD_PLUGINS)
     add_test(NAME integration
              COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration_test.py
                      $<TARGET_FILE:minigw> ${CMAKE_CURRENT_SOURCE_DIR}
