@@ -31,7 +31,7 @@ jobs:
 
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.13.0
+          version: 0.14.1
 
       - name: Syntax check every source
         shell: python
@@ -88,7 +88,7 @@ jobs:
               raise SystemExit('minigw binary not found')
           shutil.copy(exe[0], os.path.join('zig/out', os.path.basename(exe[0])))
           exts = {'.so', '.dylib', '.dll'}
-          libs = [p for p in glob.glob('zig/zig-out/lib/*header_plugin*')
+          libs = [p for p in glob.glob('zig/zig-out/lib/*header_plugin*') + glob.glob('zig/zig-out/bin/*header_plugin*')
                   if os.path.splitext(p)[1] in exts and os.path.isfile(p)]
           if not libs:
               raise SystemExit('header_plugin artefact not found')
