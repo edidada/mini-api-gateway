@@ -74,8 +74,19 @@ jobs:
               print('')
           raise SystemExit(1 if bad_any else 0)
 
+      - name: macOS toolchain probe
+        if: runner.os == 'macOS'
+        run: |
+          uname -m
+          xcode-select -p
+          xcrun --show-sdk-path
+          xcrun --show-sdk-version
+          zig env
+
       - name: Build
         working-directory: zig
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '13.0'
         run: zig build -Doptimize=ReleaseSafe
 
       - name: Stage artefacts
