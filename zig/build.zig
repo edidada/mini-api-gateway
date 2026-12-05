@@ -10,6 +10,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    exe.linkLibC();
     b.installArtifact(exe);
 
     const plugin = b.addSharedLibrary(.{
@@ -18,6 +19,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    plugin.linkLibC();
     b.installArtifact(plugin);
 
     const run_cmd = b.addRunArtifact(exe);

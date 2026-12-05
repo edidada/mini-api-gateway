@@ -103,8 +103,8 @@ const Gateway = struct {
             const desc = entry();
             if (desc.abi_version != 1) {
                 std.debug.print(
-                    "plugin {s}: abi_version {d} (expected 1), name {s}\n",
-                    .{ plugin_path, desc.abi_version, std.mem.span(desc.name) },
+                    "plugin {s}: abi_version {d} (expected 1), entry {*}\n",
+                    .{ plugin_path, desc.abi_version, entry },
                 );
                 return error.BadPlugin;
             }
