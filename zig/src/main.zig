@@ -585,7 +585,7 @@ fn handleRequest(gw: *Gateway, cfg: *const config.Config, alloc: Alloc, req: *ht
 
     if (allowed) {
         if (route.breaker) |spec| {
-            if (!breakerAllows(gw, alloc, route.name, spec)) {
+            if (!breakerAllows(gw, route.name, spec)) {
                 resp.setText(503, "circuit breaker open\n", "text/plain; charset=utf-8");
                 allowed = false;
             }
@@ -633,11 +633,11 @@ fn handleRequest(gw: *Gateway, cfg: *const config.Config, alloc: Alloc, req: *ht
                     try resp.setHeader(h.name, h.value);
                 }
                 try resp.setHeader("X-Upstream", up.name);
-                breakerRecord(gw, alloc, route.name, reply.status < 500);
+                breakerRecord(gw, route.name, reply.status < 500);
             } else |err| {
                 const text = try std.fmt.allocPrint(alloc, "bad gateway: {s}\n", .{@errorName(err)});
                 resp.setText(502, text, "text/plain; charset=utf-8");
-                breakerRecord(gw, alloc, route.name, false);
+                breakerRecord(gw, route.name, false);
             }
         } else {
             resp.setText(502, "route has no upstream\n", "text/plain; charset=utf-8");
@@ -726,7 +726,7 @@ fn rateAllow(gw: *Gateway, alloc: Alloc, route: []const u8, peer: []const u8, sp
     }
 }
 
-fn breakerAllows(gw: *Gateway, alloc: Alloc, route: []const u8, spec: config.BreakerSpec) bool {
+fn breakerAllows(gw: *Gateway, route: []const u8, spec: config.BreakerSpec) bool {
     gw.br_mu.lock();
     defer gw.br_mu.unlock();
     const gop = gw.br.getOrPut(route) catch return true;
@@ -747,7 +747,7 @@ fn breakerAllows(gw: *Gateway, alloc: Alloc, route: []const u8, spec: config.Bre
     return true;
 }
 
-fn breakerRecord(gw: *Gateway, alloc: Alloc, route: []const u8, ok: bool) void {
+fn breakerRecord(gw: *Gateway, route: []const u8, ok: bool) void {
     const cfg = gw.snapshot();
     var spec: ?config.BreakerSpec = null;
     for (cfg.routes) |r| {

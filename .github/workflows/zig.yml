@@ -36,15 +36,12 @@ jobs:
       - name: Syntax check every source
         shell: python
         run: |
-          import glob, os, re, subprocess, tempfile
-
-          DECL = re.compile(r'^(?:export\s+fn|(?:pub\s+)?(?:const|var|fn|usingnamespace|test|comptime))\b')
+          import glob, subprocess
 
           def ast_check(path):
               r = subprocess.run(['zig', 'ast-check', path], capture_output=True, text=True)
               return r.returncode, ((r.stderr or '') + (r.stdout or '')).strip()
 
-          probe = os.path.join(tempfile.mkdtemp(), 'probe.zig')
           bad_any = False
           for path in sorted(glob.glob('zig/src/*.zig') + glob.glob('zig/plugins/*.zig')):
               rc, err = ast_check(path)
@@ -53,24 +50,9 @@ jobs:
               bad_any = True
               print('==== %s' % path)
               print(err)
-              lines = open(path, encoding='utf-8').read().splitlines(True)
-              cuts = [i for i, line in enumerate(lines) if DECL.match(line)] + [len(lines)]
-              localised = False
-              for cut in cuts:
-                  with open(probe, 'w', encoding='utf-8', newline='') as fh:
-                      fh.write(''.join(lines[:cut]))
-                  prc, perr = ast_check(probe)
-                  if prc != 0:
-                      localised = True
-                      print('--- first failing decl boundary at line %d' % cut)
-                      print(perr)
-                      for i in range(max(0, cut - 8), min(len(lines), cut + 2)):
-                          print('%4d| %s' % (i + 1, lines[i].rstrip('\n')))
-                      break
-              if not localised:
-                  print('--- unable to localise, dumping first 40 lines')
-                  for i, line in enumerate(lines[:40], 1):
-                      print('%4d| %s' % (i, line.rstrip('\n')))
+              lines = open(path, encoding='utf-8').read().splitlines()
+              for i, line in enumerate(lines[:40], 1):
+                  print('%4d| %s' % (i, line))
               print('')
           raise SystemExit(1 if bad_any else 0)
 
