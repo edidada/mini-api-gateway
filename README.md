@@ -1,3 +1,5 @@
+[![ci](https://github.com/edidada/mini-api-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/edidada/mini-api-gateway/actions/workflows/ci.yml)
+
 七、从零开发一个 Mini Gateway
 结合你之前使用 C + libevent 开发 HTTP REST 服务的经验，可以进一步开发一个独立的 API Gateway 项目，复用已有网络编程、JSON 解析、配置管理和统一日志方面的技术积累。
 
@@ -144,6 +146,18 @@ ctest --test-dir build --output-on-failure
 `minigw.dll`）、两个插件、单元测试与 `minigw-bench`。
 CI 在 Windows / macOS / Linux / FreeBSD 四平台自动编译并跑全部测试，
 另有两个 Linux job 覆盖 TLS 与 ASAN/UBSAN（见 `.github/workflows/ci.yml`）。
+编译与测试只在 GitHub Actions 云端执行，本地不参与构建。
+
+| 平台 | 状态 | 说明 |
+| --- | --- | --- |
+| Linux (glibc) | 通过 | 含 TLS（OpenSSL 3）与 ASAN/UBSAN 两个额外 job |
+| macOS (arm64) | 通过 | BSD socket 语义，`sendfile` 走 `SF_NODISKIO` 分支 |
+| FreeBSD 14 | 通过 | `vmactions/freebsd-vm` 中真实编译并跑 CTest |
+| Windows (x64, MSVC) | 通过 | Winsock + `TransmitFile`，共享库用 `WINDOWS_EXPORT_ALL_SYMBOLS` |
+
+移植性要点：BSD 与 Windows 的 `accept()` 会继承监听套接字的 `O_NONBLOCK`，
+Linux 不会，因此 accept 后显式清除非阻塞位；跨 DLL 的日志宏走函数
+`gw_log_printf`，不引用数据符号。
 
 ## 运行
 
