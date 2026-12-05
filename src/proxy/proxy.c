@@ -199,6 +199,7 @@ int gw_proxy_forward(gw_exchange *ex, char *err, size_t errlen)
     long long start_ms;
     int final_status = 0;
     int last_failure = 0;
+    int timed_out = 0;
 
     if (up == NULL) {
         snprintf(err, errlen, "route has no upstream");
@@ -223,7 +224,6 @@ int gw_proxy_forward(gw_exchange *ex, char *err, size_t errlen)
         gw_reader reader;
         gw_buf head;
         int rc;
-        int timed_out = 0;
 
         if (gw_buf_init(&head, 512) != 0) {
             gw_upstream_add_active(up, srv, -1);

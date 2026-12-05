@@ -689,7 +689,7 @@ int gw_config_load(const char *path, gw_config **out, char *err, size_t errlen)
 
     sec = gw_ini_find(ini, "plugins", NULL);
     if (sec != NULL) {
-        char *list = NULL;
+        char **list = NULL;
         int n = gw_ini_get_list(sec, "load", &list);
         int i;
         for (i = 0; i < n && cfg->nplugin_paths < GW_MAX_PLUGIN_PATHS; i++) {
