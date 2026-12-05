@@ -23,8 +23,8 @@ CMakeFiles/
 logs/
 *.log
 *.pid
-core
-core.*
+/core
+/core.[0-9]*
 *.stackdump
 
 # editor / IDE
