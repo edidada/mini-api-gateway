@@ -312,10 +312,10 @@ pub fn load(alloc: std.mem.Allocator, path: []const u8) !Config {
     var routes = std.ArrayList(Route).init(alloc);
     for (try ini.findAll(alloc, "route")) |sec| {
         if (sec.arg.len == 0) return error.BadConfig;
-        var path = sec.get("path", "");
-        if (path.len == 0) return error.BadConfig;
-        const prefix = path[path.len - 1] == '*';
-        if (prefix) path = path[0 .. path.len - 1];
+        var route_path = sec.get("path", "");
+        if (route_path.len == 0) return error.BadConfig;
+        const prefix = route_path[route_path.len - 1] == '*';
+        if (prefix) route_path = route_path[0 .. route_path.len - 1];
         const upstream = sec.get("upstream", "");
         const static_root = sec.get("static_root", "");
         if (upstream.len == 0 and static_root.len == 0) return error.BadConfig;
@@ -328,7 +328,7 @@ pub fn load(alloc: std.mem.Allocator, path: []const u8) !Config {
         }
         try routes.append(.{
             .name = sec.arg,
-            .path = path,
+            .path = route_path,
             .prefix = prefix,
             .strip_prefix = sec.get("strip_prefix", ""),
             .rewrite = sec.get("rewrite", ""),
