@@ -850,6 +850,18 @@ fn handleAdmin(gw: *Gateway, alloc: Alloc, req: *http.Request, resp: *http.Respo
 
 // ------------------------------------------------------------- serving
 
+// Peer address without the ephemeral port: rate limiting, IP allow lists and
+// X-Forwarded-For must key on the client address, not the source port.
+fn peerIpOnly(alloc: Alloc, addr: std.net.Address) []const u8 {
+    const full = std.fmt.allocPrint(alloc, "{}", .{addr}) catch return "0.0.0.0";
+    var end = full.len;
+    while (end > 0 and std.ascii.isDigit(full[end - 1])) end -= 1;
+    if (end > 0 and full[end - 1] == ':') end -= 1;
+    var ip = full[0..end];
+    if (ip.len >= 2 and ip[0] == '[' and ip[ip.len - 1] == ']') ip = ip[1 .. ip.len - 1];
+    return ip;
+}
+
 fn serveAdmin(gw: *Gateway, stream: std.net.Stream, peer: []const u8) void {
     _ = peer;
     defer stream.close();
@@ -906,7 +918,7 @@ fn adminLoop(gw: *Gateway, server: *std.net.Server) void {
             std.time.sleep(20 * std.time.ns_per_ms);
             continue;
         };
-        const peer = std.fmt.allocPrint(gw.alloc, "{}", .{conn.address}) catch "0.0.0.0";
+        const peer = peerIpOnly(gw.alloc, conn.address);
         const thread = std.Thread.spawn(.{}, serveAdmin, .{ gw, conn.stream, peer }) catch {
             conn.stream.close();
             continue;
@@ -977,7 +989,7 @@ pub fn main() !void {
             continue;
         };
         _ = gw.active.fetchAdd(1, .monotonic);
-        const peer = std.fmt.allocPrint(gw.alloc, "{}", .{conn.address}) catch "0.0.0.0";
+        const peer = peerIpOnly(gw.alloc, conn.address);
         const thread = std.Thread.spawn(.{}, serveConn, .{ &gw, conn.stream, peer }) catch {
             conn.stream.close();
             _ = gw.active.fetchSub(1, .monotonic);
