@@ -11,7 +11,7 @@ const util = @import("util.zig");
 
 const Alloc = std.mem.Allocator;
 
-/* ------------------------------------------------------------- plugin ABI */
+// ------------------------------------------------------------- plugin ABI
 
 const GwxResp = extern struct {
     ctx: ?*anyopaque,
@@ -37,7 +37,7 @@ const LoadedPlugin = struct {
     name: []const u8,
 };
 
-/* ------------------------------------------------------------- shared state */
+// ------------------------------------------------------------- shared state
 
 const LbState = struct {
     counter: u64 = 0,
@@ -136,7 +136,7 @@ const Gateway = struct {
     }
 };
 
-/* --------------------------------------------------------------- vtable */
+// --------------------------------------------------------------- vtable
 
 fn vtSetHeader(ctx: ?*anyopaque, name: [*:0]const u8, value: [*:0]const u8) callconv(.C) void {
     const resp: *http.Response = @ptrCast(@alignCast(ctx.?));
@@ -173,7 +173,7 @@ fn makeVtable(resp: *http.Response) GwxResp {
     };
 }
 
-/* --------------------------------------------------------------- helpers */
+// --------------------------------------------------------------- helpers
 
 fn eql(a: []const u8, b: []const u8) bool {
     return std.mem.eql(u8, a, b);
@@ -251,7 +251,7 @@ fn jwtVerify(alloc: Alloc, token: []const u8, secret: []const u8, require_exp: b
     return jsonField(alloc, payload, "sub", false);
 }
 
-/* --------------------------------------------------------------- proxy */
+// --------------------------------------------------------------- proxy
 
 const UpstreamReply = struct {
     status: u16,
@@ -430,7 +430,7 @@ fn proxyRequest(gw: *Gateway, up: *const config.Upstream, route: *const config.R
     return error.UpstreamFailed;
 }
 
-/* -------------------------------------------------------------- static */
+// -------------------------------------------------------------- static
 
 fn contentType(path: []const u8) []const u8 {
     const dot = std.mem.lastIndexOfScalar(u8, path, '.') orelse return "application/octet-stream";
@@ -472,7 +472,7 @@ fn serveStatic(alloc: Alloc, route: *const config.Route, req: *const http.Reques
     try resp.setHeader("Content-Type", contentType(full));
 }
 
-/* ------------------------------------------------------------- metrics */
+// ------------------------------------------------------------- metrics
 
 fn metricInc(gw: *Gateway, alloc: Alloc, key: []const u8) void {
     gw.metrics_mu.lock();
@@ -509,7 +509,7 @@ fn renderMetrics(gw: *Gateway, alloc: Alloc) ![]u8 {
     return out.toOwnedSlice();
 }
 
-/* ------------------------------------------------------------- handlers */
+// ------------------------------------------------------------- handlers
 
 fn handleRequest(gw: *Gateway, cfg: *const config.Config, alloc: Alloc, req: *http.Request, resp: *http.Response, peer: []const u8) !void {
     const route = config.matchRoute(cfg, req.path) orelse {
@@ -770,7 +770,7 @@ fn breakerRecord(gw: *Gateway, alloc: Alloc, route: []const u8, ok: bool) void {
     }
 }
 
-/* ---------------------------------------------------------------- admin */
+// ---------------------------------------------------------------- admin
 
 fn handleAdmin(gw: *Gateway, alloc: Alloc, req: *http.Request, resp: *http.Response) !void {
     const cfg = gw.snapshot();
@@ -842,7 +842,7 @@ fn handleAdmin(gw: *Gateway, alloc: Alloc, req: *http.Request, resp: *http.Respo
     }
 }
 
-/* ------------------------------------------------------------- serving */
+// ------------------------------------------------------------- serving
 
 fn serveAdmin(gw: *Gateway, stream: std.net.Stream, peer: []const u8) void {
     _ = peer;
