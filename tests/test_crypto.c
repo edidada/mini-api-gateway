@@ -35,8 +35,8 @@ static void test_hmac_rfc4231(void)
     CHECK_INT(n, 64);
     to_hex(out, 64, hex);
     CHECK_STR(hex,
-              "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702"
-              "038e5b142e96196b00527203f50e27684d32653de7dc03b3");
+              "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cde"
+              "daa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854");
 }
 
 static void test_base64(void)
@@ -51,7 +51,7 @@ static void test_base64(void)
     CHECK_INT(n, 5);
     CHECK(memcmp(dec, "hello", 5) == 0);
 
-    CHECK_INT((int)gw_b64_encode("\xfb\xff", 2, enc, sizeof(enc), 1), 4);
+    CHECK_INT((int)gw_b64_encode("\xfb\xff", 2, enc, sizeof(enc), 1), 3);
     CHECK_STR(enc, "-_8");
     n = gw_b64_decode(enc, strlen(enc), dec, sizeof(dec), 1);
     CHECK_INT(n, 2);

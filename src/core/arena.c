@@ -14,17 +14,25 @@ void gw_arena_init(gw_arena *a, size_t block_size)
 void *gw_arena_alloc(gw_arena *a, size_t n)
 {
     size_t need;
+    size_t pad;
     gw_arena_block *blk;
+    char *base;
 
     if (n == 0) {
         n = 1;
     }
     need = (n + (GW_ARENA_ALIGN - 1)) & ~(size_t)(GW_ARENA_ALIGN - 1);
     blk = a->head;
-    if (blk != NULL && blk->size - blk->used >= need) {
-        void *p = (char *)(blk + 1) + blk->used;
-        blk->used += need;
-        a->total += need;
+    base = blk != NULL ? (char *)(blk + 1) : NULL;
+    /* The block header is not a multiple of GW_ARENA_ALIGN, so each payload is
+     * realigned relative to the malloc()ed address. */
+    pad = base != NULL ? ((GW_ARENA_ALIGN - ((uintptr_t)base & (GW_ARENA_ALIGN - 1))) &
+                          (GW_ARENA_ALIGN - 1))
+                       : 0;
+    if (blk != NULL && blk->size - blk->used >= need + pad) {
+        void *p = base + blk->used + pad;
+        blk->used += need + pad;
+        a->total += need + pad;
         return p;
     }
     {
@@ -32,16 +40,18 @@ void *gw_arena_alloc(gw_arena *a, size_t n)
         if (size < need) {
             size = need;
         }
-        blk = (gw_arena_block *)malloc(sizeof(gw_arena_block) + size);
+        blk = (gw_arena_block *)malloc(sizeof(gw_arena_block) + size + GW_ARENA_ALIGN);
         if (blk == NULL) {
             return NULL;
         }
+        base = (char *)(blk + 1);
+        pad = (GW_ARENA_ALIGN - ((uintptr_t)base & (GW_ARENA_ALIGN - 1))) & (GW_ARENA_ALIGN - 1);
         blk->size = size;
-        blk->used = need;
+        blk->used = pad + need;
         blk->next = a->head;
         a->head = blk;
-        a->total += need + sizeof(gw_arena_block);
-        return (char *)(blk + 1);
+        a->total += need + pad + sizeof(gw_arena_block);
+        return base + pad;
     }
 }
 

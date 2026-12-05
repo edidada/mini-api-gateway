@@ -65,7 +65,7 @@ find_package(Threads REQUIRED)
 target_link_libraries(minigw_core PRIVATE Threads::Threads)
 
 if(WIN32)
-  target_link_libraries(minigw_core PRIVATE ws2_32)
+  target_link_libraries(minigw_core PRIVATE ws2_32 mswsock)
   target_compile_definitions(minigw_core PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
   # Plugins link against the import library, so every public symbol the ABI
   # exposes has to end up in minigw.dll's export table.

@@ -89,7 +89,8 @@ static gw_limiter_entry *limiter_bucket(gw_limiter *l, const char *key, long lon
     }
     snprintf(e->key, sizeof(e->key), "%s", key);
     e->last_seen = now_ms;
-    e->tokens = l->conf.burst;
+    /* A token bucket starts full, a leaky bucket starts empty. */
+    e->tokens = l->conf.algo == GW_RL_LEAKY_BUCKET ? 0.0 : l->conf.burst;
     e->last_ms = now_ms;
     e->window_start = now_ms;
     e->next = l->buckets[h];

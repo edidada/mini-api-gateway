@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 JWT_TOKEN = (
@@ -247,15 +248,18 @@ def main():
     )
 
     def dump_log():
-        log_fp.flush()
-        with open(log_path, "rb") as fp:
-            sys.stdout.write(fp.read().decode("utf-8", "replace"))
+        print("----- gateway log (%s, exit=%s) -----" % (log_path, proc.poll()))
+        try:
+            with open(log_path, "rb") as fp:
+                sys.stdout.write(fp.read().decode("utf-8", "replace"))
+        except OSError as exc:  # pragma: no cover - diagnostics only
+            print("cannot read log: %s" % exc)
+        print("----- end gateway log -----")
 
-    try:
+    def run_checks():
         if not wait_port(ports["listen"]) or not wait_port(ports["admin"]):
-            dump_log()
             check("gateway starts", False, "listener never became ready")
-            return 1
+            return
         check("gateway starts", True)
 
         # ---------------------------------------------------------- Phase 1
@@ -358,6 +362,7 @@ def main():
         check("serves traffic after reload", status == 200, str(status))
 
         # keep-alive on a single connection
+        check("gateway still running", proc.poll() is None, str(proc.poll()))
         conn = http.client.HTTPConnection("127.0.0.1", ports["listen"], timeout=10)
         codes = []
         try:
@@ -372,6 +377,12 @@ def main():
 
         status, _, _ = request(ports["listen"], "HEAD", "/api/head")
         check("HEAD proxied", status == 200, str(status))
+
+    try:
+        run_checks()
+    except Exception:  # noqa: BLE001 - report and keep the diagnostics
+        traceback.print_exc()
+        check("no unexpected exception", False)
     finally:
         proc.terminate()
         try:
