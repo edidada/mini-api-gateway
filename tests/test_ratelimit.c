@@ -95,6 +95,7 @@ static void test_parse(void)
 
 int main(void)
 {
+    TEST_BEGIN();
     test_token_bucket();
     test_leaky_bucket();
     test_sliding_window();

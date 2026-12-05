@@ -128,6 +128,7 @@ static void test_bad_requests(void)
 
 int main(void)
 {
+    TEST_BEGIN();
     test_simple_request();
     test_keepalive_rules();
     test_chunked_request();

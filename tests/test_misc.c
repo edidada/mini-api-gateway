@@ -82,6 +82,7 @@ static void test_pool(void)
 
 int main(void)
 {
+    TEST_BEGIN();
     test_acl();
     test_arena();
     test_pool();

@@ -6,6 +6,7 @@
 
 int main(void)
 {
+    TEST_BEGIN();
     gw_breaker_conf conf;
     gw_breaker b;
 

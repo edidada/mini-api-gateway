@@ -106,6 +106,7 @@ static void test_invalid(void)
 
 int main(void)
 {
+    TEST_BEGIN();
     test_load();
     test_invalid();
     TEST_REPORT();

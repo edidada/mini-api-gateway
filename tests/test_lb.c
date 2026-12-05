@@ -131,6 +131,7 @@ static void test_health_aware(void)
 
 int main(void)
 {
+    TEST_BEGIN();
     test_round_robin();
     test_weighted();
     test_consistent_hash();

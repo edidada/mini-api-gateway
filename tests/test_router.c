@@ -6,6 +6,7 @@
 
 int main(void)
 {
+    TEST_BEGIN();
     gw_config cfg;
     gw_route routes[4];
     gw_router *router;

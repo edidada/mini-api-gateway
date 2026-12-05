@@ -11,6 +11,7 @@ static const char *TOKEN =
 
 int main(void)
 {
+    TEST_BEGIN();
     gw_route route;
     gw_jwt_claims claims;
     char err[256];

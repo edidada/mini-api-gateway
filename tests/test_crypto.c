@@ -59,6 +59,7 @@ static void test_base64(void)
 
 int main(void)
 {
+    TEST_BEGIN();
     test_sha256();
     test_hmac_rfc4231();
     test_base64();

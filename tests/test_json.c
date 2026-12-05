@@ -6,6 +6,7 @@
 
 int main(void)
 {
+    TEST_BEGIN();
     const char *doc =
         "{\"header\":{\"cluster_id\":\"1\"},\"kvs\":[{\"key\":\"L3N2Yy9hcGkvMQ==\","
         "\"value\":\"MTAuMC4wLjE6ODA4MA==\"},{\"key\":\"L3N2Yy9hcGkvMg==\","

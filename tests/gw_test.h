@@ -5,8 +5,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gw_net.h"
+
 static int g_checks = 0;
 static int g_failures = 0;
+
+/* Windows needs WSAStartup() before any name/address lookup; declare it as a
+ * declaration so it may precede other declarations in a C89-style block. */
+#define TEST_BEGIN() const int gw_test_net_rc = gw_net_init()
 
 #define CHECK(cond)                                                                                \
     do {                                                                                           \
@@ -42,6 +48,8 @@ static int g_failures = 0;
 
 #define TEST_REPORT()                                                                              \
     do {                                                                                           \
+        (void)gw_test_net_rc;                                                                       \
+        gw_net_cleanup();                                                                          \
         printf("%d checks, %d failures\n", g_checks, g_failures);                                  \
         return g_failures == 0 ? 0 : 1;                                                            \
     } while (0)
