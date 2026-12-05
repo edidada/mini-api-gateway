@@ -78,6 +78,45 @@ class UpstreamHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
 
+class RawConn:
+    """Minimal HTTP/1.1 client used to prove keep-alive reuse on one socket."""
+
+    def __init__(self, port):
+        self.sock = socket.create_connection(("127.0.0.1", port), timeout=10)
+        self.buf = b""
+
+    def request(self, method, path):
+        req = "%s %s HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n" % (
+            method, path)
+        self.sock.sendall(req.encode())
+        return self.response()
+
+    def response(self):
+        while b"\r\n\r\n" not in self.buf:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise RuntimeError("gateway closed the connection")
+            self.buf += chunk
+        head, _, self.buf = self.buf.partition(b"\r\n\r\n")
+        lines = head.split(b"\r\n")
+        status = int(lines[0].split()[1])
+        headers = {}
+        for line in lines[1:]:
+            key, _, value = line.partition(b":")
+            headers[key.strip().lower().decode()] = value.strip().decode()
+        length = int(headers.get("content-length", "0"))
+        while len(self.buf) < length:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise RuntimeError("gateway closed the connection mid body")
+            self.buf += chunk
+        self.buf = self.buf[length:]
+        return status, headers
+
+    def close(self):
+        self.sock.close()
+
+
 def free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -234,7 +273,7 @@ def main():
 
     ports["listen"] = free_port()
     ports["admin"] = free_port()
-    workers = 2
+    workers = 4
 
     tmpdir = tempfile.mkdtemp(prefix="minigw-it-")
     conf = os.path.join(tmpdir, "gateway.conf")
@@ -363,16 +402,18 @@ def main():
 
         # keep-alive on a single connection
         check("gateway still running", proc.poll() is None, str(proc.poll()))
-        conn = http.client.HTTPConnection("127.0.0.1", ports["listen"], timeout=10)
+        raw = RawConn(ports["listen"])
         codes = []
         try:
             for _ in range(3):
-                conn.request("GET", "/api/keepalive")
-                resp = conn.getresponse()
-                resp.read()
-                codes.append(resp.status)
+                status, headers = raw.request("GET", "/api/keepalive")
+                codes.append(status)
+                if headers.get("connection", "").lower() == "close":
+                    codes.append("close")
+        except Exception:  # noqa: BLE001 - surface the failing iteration
+            traceback.print_exc()
         finally:
-            conn.close()
+            raw.close()
         check("keep-alive reuse", codes == [200, 200, 200], str(codes))
 
         status, _, _ = request(ports["listen"], "HEAD", "/api/head")

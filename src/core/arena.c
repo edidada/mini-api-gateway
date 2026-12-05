@@ -23,17 +23,17 @@ void *gw_arena_alloc(gw_arena *a, size_t n)
     }
     need = (n + (GW_ARENA_ALIGN - 1)) & ~(size_t)(GW_ARENA_ALIGN - 1);
     blk = a->head;
-    base = blk != NULL ? (char *)(blk + 1) : NULL;
-    /* The block header is not a multiple of GW_ARENA_ALIGN, so each payload is
-     * realigned relative to the malloc()ed address. */
-    pad = base != NULL ? ((GW_ARENA_ALIGN - ((uintptr_t)base & (GW_ARENA_ALIGN - 1))) &
-                          (GW_ARENA_ALIGN - 1))
-                       : 0;
-    if (blk != NULL && blk->size - blk->used >= need + pad) {
-        void *p = base + blk->used + pad;
-        blk->used += need + pad;
-        a->total += need + pad;
-        return p;
+    if (blk != NULL) {
+        base = (char *)(blk + 1);
+        /* Align relative to the current cursor, not just the block start. */
+        pad = (GW_ARENA_ALIGN - (((uintptr_t)base + blk->used) & (GW_ARENA_ALIGN - 1))) &
+              (GW_ARENA_ALIGN - 1);
+        if (blk->size - blk->used >= need + pad) {
+            void *p = base + blk->used + pad;
+            blk->used += need + pad;
+            a->total += need + pad;
+            return p;
+        }
     }
     {
         size_t size = a->block_size;

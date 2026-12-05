@@ -23,6 +23,13 @@ foreach(cfg "" _DEBUG _RELEASE _RELWITHDEBINFO _MINSIZEREL)
   set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY${cfg} ${CMAKE_BINARY_DIR}/lib)
 endforeach()
 
+if(MINIGW_ENABLE_ASAN AND NOT MSVC)
+  # Applied to libraries and executables alike: the sanitizer runtime has to be
+  # linked into the main executable, not only into libminigw.
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
 set(CORE_SOURCES
     src/core/arena.c
     src/core/common.c
@@ -84,11 +91,6 @@ else()
   target_compile_options(minigw_core PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
 
-if(MINIGW_ENABLE_ASAN AND NOT MSVC)
-  target_compile_options(minigw_core PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-  target_link_options(minigw_core PRIVATE -fsanitize=address,undefined)
-endif()
-
 add_executable(minigw src/main.c)
 set_target_properties(minigw PROPERTIES OUTPUT_NAME minigw)
 target_link_libraries(minigw PRIVATE minigw_core)
@@ -130,10 +132,6 @@ if(MINIGW_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests
         ${CMAKE_CURRENT_SOURCE_DIR}/internal
         ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    if(MINIGW_ENABLE_ASAN AND NOT MSVC)
-      target_compile_options(${t} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-      target_link_options(${t} PRIVATE -fsanitize=address,undefined)
-    endif()
     add_test(NAME ${t} COMMAND ${t})
   endforeach()
 

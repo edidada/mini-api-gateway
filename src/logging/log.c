@@ -118,6 +118,20 @@ void gw_log_msg(gw_log *log, int level, const char *fmt, ...)
     gw_mutex_unlock(&log->lock);
 }
 
+void gw_log_printf(int level, const char *fmt, ...)
+{
+    char msg[2048];
+    va_list ap;
+
+    if (gw_log_global == NULL) {
+        return;
+    }
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    gw_log_msg(gw_log_global, level, "%s", msg);
+}
+
 void gw_log_line(gw_log *log, const char *line)
 {
     if (log == NULL || log->level == GW_LOG_NONE || line == NULL) {
