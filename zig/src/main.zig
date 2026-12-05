@@ -317,7 +317,7 @@ fn readUpstream(alloc: Alloc, conn: *http.Conn) !UpstreamReply {
     }
     const head = try alloc.dupe(u8, conn.buf.items[0..head_end]);
     conn.consume(head_end + 4);
-    const parsed = try http.parseStatusAndHeaders(alloc, head);
+    var parsed = try http.parseStatusAndHeaders(alloc, head);
 
     var chunked = false;
     var content_length: ?usize = null;

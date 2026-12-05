@@ -40,7 +40,7 @@ pub fn sha256(data: []const u8, out: *[32]u8) void {
 }
 
 fn compress(h: *[8]u32, block: []const u8) void {
-    var w = [64]u32{0} ** 64;
+    var w = [_]u32{0} ** 64;
     for (0..16) |i| {
         w[i] = (@as(u32, block[i * 4]) << 24) | (@as(u32, block[i * 4 + 1]) << 16) |
             (@as(u32, block[i * 4 + 2]) << 8) | @as(u32, block[i * 4 + 3]);
