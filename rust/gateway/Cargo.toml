@@ -1,0 +1,11 @@
+[package]
+name = "minigw"
+version = "0.7.0"
+edition = "2021"
+description = "mini-api-gateway, Rust port"
+
+[[bin]]
+name = "minigw"
+path = "src/main.rs"
+
+[dependencies]

@@ -1,0 +1,11 @@
+[package]
+name = "header_plugin"
+version = "0.7.0"
+edition = "2021"
+description = "Reference response-header plugin for minigw, Rust edition"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]

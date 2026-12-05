@@ -1,0 +1,66 @@
+name: rust
+
+on:
+  push:
+    branches: [main, cpp]
+    paths:
+      - 'rust/**'
+      - 'tests/integration_test.py'
+      - 'examples/**'
+      - '.github/workflows/rust.yml'
+  pull_request:
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: rust-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build workspace
+        run: cargo build --release --manifest-path rust/Cargo.toml
+
+      - name: Stage plugin as header_plugin.<ext>
+        shell: python
+        run: |
+          import glob, os, shutil
+          os.makedirs('rust/out', exist_ok=True)
+          found = [p for p in glob.glob('rust/target/release/*header_plugin*') if os.path.isfile(p)]
+          if not found:
+              raise SystemExit('header_plugin artefact not found')
+          for path in found:
+              ext = os.path.splitext(path)[1]
+              shutil.copy(path, os.path.join('rust/out', 'header_plugin' + ext))
+          print('staged:', os.listdir('rust/out'))
+
+      - name: Integration test
+        shell: python
+        run: |
+          import os, subprocess, sys
+          exe = os.path.join('rust', 'target', 'release', 'minigw' + ('.exe' if os.name == 'nt' else ''))
+          sys.exit(subprocess.call([sys.executable, 'tests/integration_test.py', exe, '.', 'rust/out']))
+
+      - name: Upload binary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: minigw-rust-${{ matrix.os }}
+          path: |
+            rust/target/release/minigw
+            rust/target/release/minigw.exe
+            rust/out/*
+          if-no-files-found: warn
