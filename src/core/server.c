@@ -160,12 +160,15 @@ static void handle_connection(gw_server *s, gw_task *t)
     gw_conn *conn = &t->conn;
     int served = 0;
     int max_requests = s->gw->cfg->server.max_keepalive_requests;
+    gw_reader reader;
 
+    /* One reader for the whole connection so bytes read ahead of the next
+     * pipelined request are not thrown away. */
+    gw_reader_init(conn, &reader);
     server_conn_inc(s);
     for (;;) {
         gw_request req;
         gw_response resp;
-        gw_reader reader;
         gw_exchange ex;
         gw_route *route;
         int rc;
@@ -177,7 +180,6 @@ static void handle_connection(gw_server *s, gw_task *t)
         gw_request_init(&req);
         gw_response_init(&resp);
         req.peer = t->peer;
-        gw_reader_init(conn, &reader);
 
         {
             gw_http_limits lim;
@@ -300,6 +302,9 @@ static GW_THREAD_RET GW_THREAD_CALL accept_main(GW_THREAD_ARG arg)
             }
         }
         gw_socket_set_nodelay(fd);
+        /* BSD and Windows inherit O_NONBLOCK from the listening socket, Linux
+         * does not; workers use blocking reads, so clear it explicitly. */
+        gw_socket_set_nonblock(fd, 0);
         gw_socket_set_timeouts(fd, s->gw->cfg->server.read_timeout_ms,
                                s->gw->cfg->server.write_timeout_ms);
         memset(&task, 0, sizeof(task));
@@ -333,6 +338,7 @@ static GW_THREAD_RET GW_THREAD_CALL admin_main(GW_THREAD_ARG arg)
             gw_sleep_ms(would_block ? 20 : 50);
             continue;
         }
+        gw_socket_set_nonblock(fd, 0);
         gw_socket_set_timeouts(fd, 10000, 10000);
         {
             gw_conn conn;
