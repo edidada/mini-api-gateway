@@ -101,7 +101,13 @@ const Gateway = struct {
                 return error.BadPlugin;
             };
             const desc = entry();
-            if (desc.abi_version != 1) return error.BadPlugin;
+            if (desc.abi_version != 1) {
+                std.debug.print(
+                    "plugin {s}: abi_version {d} (expected 1), name {s}\n",
+                    .{ plugin_path, desc.abi_version, std.mem.span(desc.name) },
+                );
+                return error.BadPlugin;
+            }
             var user: ?*anyopaque = null;
             if (desc.init) |init_fn| {
                 const conf_z = try alloc.dupeZ(u8, conf_text);
