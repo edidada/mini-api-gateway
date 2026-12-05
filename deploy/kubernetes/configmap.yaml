@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: minigw-config
+data:
+  gateway.conf: |
+    [server]
+    listen = 0.0.0.0:8080
+    workers = 4
+    admin_listen = 0.0.0.0:9090
+    log_level = info
+    log_file = stdout
+    log_json = true
+
+    [upstream "api"]
+    strategy = weighted_round_robin
+    server = api.default.svc.cluster.local:8080 weight=2
+    connect_timeout_ms = 1000
+    read_timeout_ms = 10000
+    max_retries = 2
+    retry_on = 502,503,504
+    health_check_path = /healthz
+    health_check_interval_ms = 5000
+
+    [route "api"]
+    path = /api/*
+    strip_prefix = /api
+    upstream = api
+    timeout_ms = 10000
+    rate_limit = token_bucket:500:1000
+    circuit_breaker = failures=5,cooldown_ms=10000,half_open=1
+
+    [route_defaults]
+    timeout_ms = 10000
+    auth = none

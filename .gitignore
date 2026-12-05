@@ -1,0 +1,45 @@
+# build output
+build/
+Build/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+*.o
+*.obj
+*.lo
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+
+# runtime artefacts
+logs/
+*.log
+*.pid
+core
+core.*
+*.stackdump
+
+# editor / IDE
+.vscode/
+.idea/
+.cache/
+compile_commands.json
+*.swp
+*~
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# tests
+test_config_tmp.conf
+test_config_bad.conf

@@ -1,0 +1,25 @@
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: minigw:dev
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    volumes:
+      - ../../conf/gateway.conf:/etc/minigw/gateway.conf:ro
+    command: ["-c", "/etc/minigw/gateway.conf"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9090/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # A stand-in upstream so the default configuration has somewhere to send /api/.
+  upstream:
+    image: hashicorp/http-echo:1.0
+    command: ["-listen=:9001", "-text=hello from upstream"]
+    expose:
+      - "9001"

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mini-api-gateway</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+           background: #0f172a; color: #e2e8f0; display: flex; min-height: 100vh;
+           align-items: center; justify-content: center; }
+    main { max-width: 42rem; padding: 2rem; }
+    h1 { font-size: 1.75rem; margin: 0 0 .5rem; }
+    code { background: #1e293b; padding: .15rem .4rem; border-radius: .25rem; }
+    ul { line-height: 1.9; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>mini-api-gateway</h1>
+  <p>Static assets served by the gateway's <code>static</code> filter.</p>
+  <ul>
+    <li><a href="/healthz">/healthz</a> &mdash; liveness probe</li>
+    <li><a href="/readyz">/readyz</a> &mdash; readiness probe</li>
+    <li><a href="/metrics">/metrics</a> &mdash; Prometheus exposition</li>
+    <li><a href="/routes">/routes</a> &mdash; active route table</li>
+  </ul>
+</main>
+</body>
+</html>
