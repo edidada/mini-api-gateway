@@ -169,7 +169,7 @@ Linux 不会，因此 accept 后显式清除非阻塞位；跨 DLL 的日志宏�
 | --- | --- | --- | --- |
 | `cpp/` | CMake ≥ 3.16，C++17，零第三方依赖 | `.github/workflows/cpp.yml` | 插件 `.so/.dylib/.dll` 由 CMake `MODULE` 目标产出 |
 | `rust/` | Cargo workspace，仅 `std`（无 crate 依赖） | `.github/workflows/rust.yml` | 插件是 `cdylib` crate，CI 重命名为 `header_plugin.<ext>` |
-| `zig/` | Zig 0.13.0，`zig build` | `.github/workflows/zig.yml` | 插件是 `addSharedLibrary`，同样在 CI 中重命名 |
+| `zig/` | Zig 0.14.1，`zig build_artifacts.py` | `.github/workflows/zig.yml` | 插件由 `build-lib -dynamic` 产出，CI 重命名为 `header_plugin.<ext>` |
 
 三者与 C 版本共享的验收标准：代理与 `strip_prefix`、加权负载均衡、令牌桶/漏桶/滑动窗口限流、
 熔断、故障注入、API Key 与 HS256 JWT、静态文件（含目录穿越拦截）、插件响应头、
@@ -191,8 +191,14 @@ cmake -S cpp -B build-cpp -DCMAKE_BUILD_TYPE=Release && cmake --build build-cpp 
 cargo build --release --manifest-path rust/Cargo.toml
 
 # Zig
-cd zig && zig build -Doptimize=ReleaseSafe
+cd zig && zig build -Doptimize=ReleaseSafe      # 本地开发
+python zig/build_artifacts.py                   # CI 使用的等价命令
 ```
+
+Zig 的 CI 用 `zig/build_artifacts.py` 直接驱动编译器而不是 `zig build`：macOS 运行机
+自带 Xcode 26（SDK 26.x），而 Zig 0.14.1 内置的 libSystem 描述文件不含该版本，
+`zig build` 连构建脚本都无法链接，因此脚本固定 `-target <arch>-macos.14.0`
+并用编译器自带的 SDK 完成链接；Linux / Windows 上两者等价。
 
 ## 运行
 

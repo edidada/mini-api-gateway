@@ -56,14 +56,6 @@ jobs:
               print('')
           raise SystemExit(1 if bad_any else 0)
 
-      - name: macOS toolchain probe
-        if: runner.os == 'macOS'
-        run: |
-          uname -m
-          xcode-select -p
-          xcrun --show-sdk-version
-          zig env
-
       - name: Build
         run: python zig/build_artifacts.py
 

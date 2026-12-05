@@ -1,5 +1,8 @@
 const std = @import("std");
 
+// Local development entry point. CI uses build_artifacts.py instead: `zig build`
+// links its own build runner against the host libSystem, which fails on macOS
+// hosts whose SDK is newer than the one bundled with the Zig release.
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
