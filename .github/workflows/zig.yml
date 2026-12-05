@@ -79,27 +79,23 @@ jobs:
         run: |
           uname -m
           xcode-select -p
-          xcrun --show-sdk-path
           xcrun --show-sdk-version
           zig env
 
       - name: Build
-        working-directory: zig
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '13.0'
-        run: zig build -Doptimize=ReleaseSafe
+        run: python zig/build_artifacts.py
 
       - name: Stage artefacts
         shell: python
         run: |
           import glob, os, shutil
           os.makedirs('zig/out', exist_ok=True)
-          exe = [p for p in glob.glob('zig/zig-out/bin/minigw*') if os.path.isfile(p)]
-          if not exe:
+          exe = 'zig/zig-out/bin/minigw' + ('.exe' if os.name == 'nt' else '')
+          if not os.path.isfile(exe):
               raise SystemExit('minigw binary not found')
-          shutil.copy(exe[0], os.path.join('zig/out', os.path.basename(exe[0])))
+          shutil.copy(exe, os.path.join('zig/out', os.path.basename(exe)))
           exts = {'.so', '.dylib', '.dll'}
-          libs = [p for p in glob.glob('zig/zig-out/lib/*header_plugin*') + glob.glob('zig/zig-out/bin/*header_plugin*')
+          libs = [p for p in glob.glob('zig/zig-out/bin/*header_plugin*') + glob.glob('zig/zig-out/lib/*header_plugin*')
                   if os.path.splitext(p)[1] in exts and os.path.isfile(p)]
           if not libs:
               raise SystemExit('header_plugin artefact not found')
