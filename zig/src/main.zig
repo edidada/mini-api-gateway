@@ -670,16 +670,20 @@ fn findPlugin(gw: *Gateway, name: []const u8) ?*LoadedPlugin {
 }
 
 fn rateAllow(gw: *Gateway, alloc: Alloc, route: []const u8, peer: []const u8, spec: config.RateSpec) !?u64 {
-    const key = try std.fmt.allocPrint(alloc, "{s}|{s}", .{ route, peer });
+    // The lookup key lives in the per-request arena, so a copy owned by the
+    // gateway allocator has to be stored in the map; otherwise the map keeps a
+    // dangling slice once the request is finished.
+    const probe = try std.fmt.allocPrint(alloc, "{s}|{s}", .{ route, peer });
     gw.rl_mu.lock();
     defer gw.rl_mu.unlock();
-    const gop = try gw.rl.getOrPut(key);
-    if (!gop.found_existing) {
-        const st = try gw.alloc.create(RlState);
-        st.* = .{ .window = std.ArrayList(i64).init(gw.alloc) };
-        gop.value_ptr.* = st;
-    }
-    const st = gop.value_ptr.*;
+    const state = gw.rl.getPtr(probe) orelse blk: {
+        const owned = try gw.alloc.dupe(u8, probe);
+        const fresh = try gw.alloc.create(RlState);
+        fresh.* = .{ .window = std.ArrayList(i64).init(gw.alloc) };
+        try gw.rl.put(owned, fresh);
+        break :blk gw.rl.getPtr(owned).?;
+    };
+    const st = state;
     const now = util.nowMs();
     if (st.last_ms == 0) {
         st.last_ms = now;
@@ -727,7 +731,7 @@ fn breakerAllows(gw: *Gateway, alloc: Alloc, route: []const u8, spec: config.Bre
     defer gw.br_mu.unlock();
     const gop = gw.br.getOrPut(route) catch return true;
     if (!gop.found_existing) {
-        const st = alloc.create(BrState) catch return true;
+        const st = gw.alloc.create(BrState) catch return true;
         st.* = .{};
         gop.value_ptr.* = st;
     }
@@ -754,7 +758,7 @@ fn breakerRecord(gw: *Gateway, alloc: Alloc, route: []const u8, ok: bool) void {
     defer gw.br_mu.unlock();
     const gop = gw.br.getOrPut(route) catch return;
     if (!gop.found_existing) {
-        const st = alloc.create(BrState) catch return;
+        const st = gw.alloc.create(BrState) catch return;
         st.* = .{};
         gop.value_ptr.* = st;
     }
